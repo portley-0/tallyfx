@@ -34,12 +34,33 @@ SET default_tablespace = '';
 SET default_table_access_method = heap;
 
 --
+-- Name: currencies; Type: TABLE; Schema: core; Owner: -
+--
+
+CREATE TABLE core.currencies (
+    code character(3) NOT NULL,
+    decimals smallint NOT NULL,
+    symbol text NOT NULL,
+    CONSTRAINT currencies_code_format CHECK ((code ~ '^[A-Z]{3}$'::text)),
+    CONSTRAINT currencies_decimals_range CHECK (((decimals >= 0) AND (decimals <= 4)))
+);
+
+
+--
 -- Name: schema_migrations; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.schema_migrations (
     version character varying NOT NULL
 );
+
+
+--
+-- Name: currencies currencies_pkey; Type: CONSTRAINT; Schema: core; Owner: -
+--
+
+ALTER TABLE ONLY core.currencies
+    ADD CONSTRAINT currencies_pkey PRIMARY KEY (code);
 
 
 --
@@ -62,4 +83,5 @@ ALTER TABLE ONLY public.schema_migrations
 --
 
 INSERT INTO public.schema_migrations (version) VALUES
-    ('20261213200404');
+    ('20261213200404'),
+    ('20261215005836');
