@@ -50,6 +50,21 @@ CREATE TABLE core.accounts (
 
 
 --
+-- Name: balances; Type: TABLE; Schema: core; Owner: -
+--
+
+CREATE TABLE core.balances (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    account_id uuid NOT NULL,
+    currency_code character(3) NOT NULL,
+    balance bigint DEFAULT 0 NOT NULL,
+    allow_negative boolean DEFAULT false NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT balances_non_negative CHECK ((allow_negative OR (balance >= 0)))
+);
+
+
+--
 -- Name: currencies; Type: TABLE; Schema: core; Owner: -
 --
 
@@ -99,6 +114,22 @@ ALTER TABLE ONLY core.accounts
 
 
 --
+-- Name: balances balances_account_currency_unique; Type: CONSTRAINT; Schema: core; Owner: -
+--
+
+ALTER TABLE ONLY core.balances
+    ADD CONSTRAINT balances_account_currency_unique UNIQUE (account_id, currency_code);
+
+
+--
+-- Name: balances balances_pkey; Type: CONSTRAINT; Schema: core; Owner: -
+--
+
+ALTER TABLE ONLY core.balances
+    ADD CONSTRAINT balances_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: currencies currencies_pkey; Type: CONSTRAINT; Schema: core; Owner: -
 --
 
@@ -131,6 +162,22 @@ ALTER TABLE ONLY core.accounts
 
 
 --
+-- Name: balances balances_account_id_fkey; Type: FK CONSTRAINT; Schema: core; Owner: -
+--
+
+ALTER TABLE ONLY core.balances
+    ADD CONSTRAINT balances_account_id_fkey FOREIGN KEY (account_id) REFERENCES core.accounts(id);
+
+
+--
+-- Name: balances balances_currency_code_fkey; Type: FK CONSTRAINT; Schema: core; Owner: -
+--
+
+ALTER TABLE ONLY core.balances
+    ADD CONSTRAINT balances_currency_code_fkey FOREIGN KEY (currency_code) REFERENCES core.currencies(code);
+
+
+--
 -- PostgreSQL database dump complete
 --
 
@@ -144,4 +191,5 @@ ALTER TABLE ONLY core.accounts
 INSERT INTO public.schema_migrations (version) VALUES
     ('20261213200404'),
     ('20261215005836'),
-    ('20261215195329');
+    ('20261215195329'),
+    ('20261215203205');
