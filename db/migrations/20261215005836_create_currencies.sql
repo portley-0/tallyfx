@@ -1,10 +1,10 @@
 -- migrate:up
 CREATE TABLE core.currencies (
-    code char(3) PRIMARY KEY
+    code     CHAR(3) PRIMARY KEY
         CONSTRAINT currencies_code_format CHECK (code ~ '^[A-Z]{3}$'),
-    decimals smallint NOT NULL
+    decimals SMALLINT NOT NULL
         CONSTRAINT currencies_decimals_range CHECK (decimals BETWEEN 0 AND 4),
-    symbol text NOT NULL
+    symbol   TEXT NOT NULL
 );
 
 INSERT INTO core.currencies (code, decimals, symbol) VALUES
