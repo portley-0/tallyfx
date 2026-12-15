@@ -34,6 +34,22 @@ SET default_tablespace = '';
 SET default_table_access_method = heap;
 
 --
+-- Name: accounts; Type: TABLE; Schema: core; Owner: -
+--
+
+CREATE TABLE core.accounts (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    customer_id uuid,
+    type text NOT NULL,
+    status text DEFAULT 'active'::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT accounts_customer_matches_type CHECK (((type = 'customer'::text) = (customer_id IS NOT NULL))),
+    CONSTRAINT accounts_status_valid CHECK ((status = ANY (ARRAY['active'::text, 'frozen'::text]))),
+    CONSTRAINT accounts_type_valid CHECK ((type = ANY (ARRAY['customer'::text, 'settlement'::text])))
+);
+
+
+--
 -- Name: currencies; Type: TABLE; Schema: core; Owner: -
 --
 
@@ -47,12 +63,39 @@ CREATE TABLE core.currencies (
 
 
 --
+-- Name: customers; Type: TABLE; Schema: core; Owner: -
+--
+
+CREATE TABLE core.customers (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    name text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
 -- Name: schema_migrations; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.schema_migrations (
     version character varying NOT NULL
 );
+
+
+--
+-- Name: accounts accounts_customer_id_key; Type: CONSTRAINT; Schema: core; Owner: -
+--
+
+ALTER TABLE ONLY core.accounts
+    ADD CONSTRAINT accounts_customer_id_key UNIQUE (customer_id);
+
+
+--
+-- Name: accounts accounts_pkey; Type: CONSTRAINT; Schema: core; Owner: -
+--
+
+ALTER TABLE ONLY core.accounts
+    ADD CONSTRAINT accounts_pkey PRIMARY KEY (id);
 
 
 --
@@ -64,11 +107,27 @@ ALTER TABLE ONLY core.currencies
 
 
 --
+-- Name: customers customers_pkey; Type: CONSTRAINT; Schema: core; Owner: -
+--
+
+ALTER TABLE ONLY core.customers
+    ADD CONSTRAINT customers_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: schema_migrations schema_migrations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.schema_migrations
     ADD CONSTRAINT schema_migrations_pkey PRIMARY KEY (version);
+
+
+--
+-- Name: accounts accounts_customer_id_fkey; Type: FK CONSTRAINT; Schema: core; Owner: -
+--
+
+ALTER TABLE ONLY core.accounts
+    ADD CONSTRAINT accounts_customer_id_fkey FOREIGN KEY (customer_id) REFERENCES core.customers(id);
 
 
 --
@@ -84,4 +143,5 @@ ALTER TABLE ONLY public.schema_migrations
 
 INSERT INTO public.schema_migrations (version) VALUES
     ('20261213200404'),
-    ('20261215005836');
+    ('20261215005836'),
+    ('20261215195329');
