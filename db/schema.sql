@@ -40,12 +40,12 @@ SET default_table_access_method = heap;
 CREATE TABLE core.accounts (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     customer_id uuid,
-    type text NOT NULL,
+    type text DEFAULT 'customer'::text NOT NULL,
     status text DEFAULT 'active'::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT accounts_customer_matches_type CHECK (((type = 'customer'::text) = (customer_id IS NOT NULL))),
     CONSTRAINT accounts_status_valid CHECK ((status = ANY (ARRAY['active'::text, 'frozen'::text]))),
-    CONSTRAINT accounts_type_valid CHECK ((type = ANY (ARRAY['customer'::text, 'settlement'::text])))
+    CONSTRAINT accounts_type_valid CHECK ((type = ANY (ARRAY['customer'::text, 'settlement'::text, 'fx_position'::text, 'fx_revenue'::text])))
 );
 
 
@@ -85,6 +85,33 @@ CREATE TABLE core.customers (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     name text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: ledger_entries; Type: TABLE; Schema: core; Owner: -
+--
+
+CREATE TABLE core.ledger_entries (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    ledger_transaction_id uuid NOT NULL,
+    balance_id uuid NOT NULL,
+    amount bigint NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT ledger_entries_amount_nonzero CHECK ((amount <> 0))
+);
+
+
+--
+-- Name: ledger_transactions; Type: TABLE; Schema: core; Owner: -
+--
+
+CREATE TABLE core.ledger_transactions (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    type text NOT NULL,
+    idempotency_key uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT ledger_transactions_type_valid CHECK ((type = ANY (ARRAY['deposit'::text, 'withdrawal'::text, 'transfer'::text, 'conversion'::text])))
 );
 
 
@@ -146,11 +173,49 @@ ALTER TABLE ONLY core.customers
 
 
 --
+-- Name: ledger_entries ledger_entries_pkey; Type: CONSTRAINT; Schema: core; Owner: -
+--
+
+ALTER TABLE ONLY core.ledger_entries
+    ADD CONSTRAINT ledger_entries_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: ledger_transactions ledger_transactions_idempotency_key_unique; Type: CONSTRAINT; Schema: core; Owner: -
+--
+
+ALTER TABLE ONLY core.ledger_transactions
+    ADD CONSTRAINT ledger_transactions_idempotency_key_unique UNIQUE (idempotency_key);
+
+
+--
+-- Name: ledger_transactions ledger_transactions_pkey; Type: CONSTRAINT; Schema: core; Owner: -
+--
+
+ALTER TABLE ONLY core.ledger_transactions
+    ADD CONSTRAINT ledger_transactions_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: schema_migrations schema_migrations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.schema_migrations
     ADD CONSTRAINT schema_migrations_pkey PRIMARY KEY (version);
+
+
+--
+-- Name: ledger_entries_balance_id_created_at_idx; Type: INDEX; Schema: core; Owner: -
+--
+
+CREATE INDEX ledger_entries_balance_id_created_at_idx ON core.ledger_entries USING btree (balance_id, created_at);
+
+
+--
+-- Name: ledger_entries_ledger_transaction_id_idx; Type: INDEX; Schema: core; Owner: -
+--
+
+CREATE INDEX ledger_entries_ledger_transaction_id_idx ON core.ledger_entries USING btree (ledger_transaction_id);
 
 
 --
@@ -178,6 +243,22 @@ ALTER TABLE ONLY core.balances
 
 
 --
+-- Name: ledger_entries ledger_entries_balance_id_fkey; Type: FK CONSTRAINT; Schema: core; Owner: -
+--
+
+ALTER TABLE ONLY core.ledger_entries
+    ADD CONSTRAINT ledger_entries_balance_id_fkey FOREIGN KEY (balance_id) REFERENCES core.balances(id);
+
+
+--
+-- Name: ledger_entries ledger_entries_ledger_transaction_id_fkey; Type: FK CONSTRAINT; Schema: core; Owner: -
+--
+
+ALTER TABLE ONLY core.ledger_entries
+    ADD CONSTRAINT ledger_entries_ledger_transaction_id_fkey FOREIGN KEY (ledger_transaction_id) REFERENCES core.ledger_transactions(id);
+
+
+--
 -- PostgreSQL database dump complete
 --
 
@@ -192,4 +273,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20261213200404'),
     ('20261215005836'),
     ('20261215195329'),
-    ('20261215203205');
+    ('20261215203205'),
+    ('20261215210222');
